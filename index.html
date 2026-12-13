@@ -182,14 +182,19 @@ textarea{width:100%;background:var(--gs);color:var(--tx);border:1px solid var(--
 svg.st{fill:none!important;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ibl{color:#fff}
 .igl{font:600 10px/1 "Manrope",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin:10px 6px 2px}
-.sems{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;margin:0 -2px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
-.semc{flex:0 0 auto;min-width:140px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:14px 16px;border-radius:26px;background:var(--gl);border:1px solid var(--glb);color:var(--tx);text-align:left;scroll-snap-align:start}
+.sems{position:relative;display:flex;gap:12px;overflow-x:auto;padding:4px 2px 14px;margin:0 -2px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sems::-webkit-scrollbar{display:none}
+.semc{position:relative;overflow:hidden;flex:0 0 auto;width:150px;min-height:164px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px;border-radius:28px;background:var(--gl);border:1px solid var(--glb);color:var(--tx);text-align:left;scroll-snap-align:center;transition:transform .25s var(--spring),box-shadow .25s}
 .semc:active{transform:scale(.96)}
-.semc.on{border-color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
-.semc .sn{font-weight:700;font-size:14px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.semc .sp{font-size:28px;font-weight:800;line-height:1.1;letter-spacing:-.03em}
+.semc>*{position:relative}.semc>.blob{position:absolute;right:-50px;top:-56px;width:150px;height:150px;opacity:.75}
+.semc.on{border-color:var(--acc);box-shadow:0 10px 26px rgba(0,0,0,.14),inset 0 0 0 1.5px var(--acc)}
+.semc .st{font:600 10px/1 "Manrope",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin-bottom:10px}
+.semc .rg{display:grid;place-items:center;width:54px;height:54px;margin-bottom:10px}.semc .rg svg{position:absolute;inset:0}
+.semc .rg .sp{font-size:12px;font-weight:800;letter-spacing:-.02em}
+.semc .sn{font-size:15px;font-weight:700;line-height:1.2;letter-spacing:-.01em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .semc .sm{font-size:12px;color:var(--mu)}
-.semc.add{border-style:dashed;justify-content:center;align-items:center;min-width:110px;background:transparent}
+.semc.add{width:104px;border-style:dashed;justify-content:center;align-items:center;gap:6px;background:transparent}
+.semc.add .sp{font-size:34px;font-weight:300;line-height:1}
 </style>
 </head>
 <body>
@@ -373,7 +378,7 @@ function insightsTab(){
   h+='<div class="cardx"><h4>Marks so far (of graded work)</h4>'+(sc.length?sc.map(function(c){var q=score(c),p=q.e/q.gw*100;return '<div class="brow" style="'+cv(c)+'"><span class="l">'+esc(c.code||c.name)+'</span><span class="tr"><i style="width:'+p+'%"></i></span><span class="v">'+r1(p)+'%</span></div>'}).join(""):'<div class="ph">Add exam weights and scores to see this</div>')+'</div>';
   return h}
 function nav(){var T=[["courses","Home","home"],["exams","Exams","cal"],0,["insights","Insights","chart"],["settings","Settings","gear"]],lbl=tab==="courses"?"Add course":tab==="exams"?"Add exam":"Add";return '<nav class="nav">'+T.map(function(t){if(!t)return '<button class="fab" data-act="add" aria-label="'+lbl+'">'+svg("plus")+'</button>';return '<button class="t'+(tab===t[0]?" on":"")+'" data-tab="'+t[0]+'">'+svg(t[2])+'<span>'+t[1]+'</span></button>'}).join("")+'</nav>'}
-function home(){var a=document.getElementById("app");a.innerHTML=header()+(tab==="courses"?coursesTab():tab==="exams"?examsTab():tab==="insights"?insightsTab():settingsTab())+nav();if(tab==="settings")bindData(a)}
+function home(){var a=document.getElementById("app");a.innerHTML=header()+(tab==="courses"?coursesTab():tab==="exams"?examsTab():tab==="insights"?insightsTab():settingsTab())+nav();if(tab==="settings")bindData(a);semFocus()}
 var homeDirty=false;
 function render(anim){semEnsure();hSoon();applyTheme(state.theme);var a=document.getElementById("app");if(openId&&!anim){homeDirty=true;fillDetail();return}a.classList.remove("anim");window.__anim=!!anim;home();window.__anim=false;if(openId)fillDetail();if(anim){a.classList.add("anim");clearTimeout(window.__at);window.__at=setTimeout(function(){a.classList.remove("anim")},1400);runRings();countUps()}}
 /* ---------- detail ---------- */
@@ -522,9 +527,13 @@ function semAll(){
   l.push({id:state.sem.id,name:state.sem.name,created:state.sem.created||"",courses:state.courses,on:true});
   l.sort(function(x,y){return x.created<y.created?1:x.created>y.created?-1:0});return l}
 function semStrip(){
-  return '<div class="sec"><h3 class="disp">Semesters</h3></div><div class="sems">'+semAll().map(function(s){
-    var p=0,t=0;s.courses.forEach(function(c){var q=stats(c);p+=q.p;t+=q.h});
-    return '<button class="semc'+(s.on?' on':'')+'" data-sem="'+s.id+'"><span class="sn">'+esc(s.name)+'</span><span class="sp">'+(t?r1(p/t*100)+'%':'–')+'</span><span class="sm">'+s.courses.length+' course'+(s.courses.length===1?'':'s')+(s.on?' · viewing':'')+'</span></button>'}).join('')+'<button class="semc add" data-act="newsem"><span class="sp">+</span><span class="sm">New semester</span></button></div>'}
+  var l=semAll(),top=l[0],pastB=top.on?'':'<div class="banner"><span>Viewing <b>'+esc(state.sem.name)+'</b>, a past semester.</span><button data-sem="'+top.id+'">Go to current</button></div>';
+  return '<div class="sec"><h3 class="disp">Semesters</h3></div><div class="sems">'+l.map(function(s,i){
+    var p=0,t=0,tg=0;s.courses.forEach(function(c){var q=stats(c);p+=q.p;t+=q.h;tg+=(c.target||75)});
+    var pc=t?p/t*100:0,T=s.courses.length?tg/s.courses.length:75,
+        k=!t?["#9aa4b2","#c4cbd6","rgba(154,164,178,.35)"]:pc>=T?["#2fb88a","#7be0b0","rgba(123,224,176,.55)"]:pc>=T-5?["#f5a524","#ffd27a","rgba(255,196,107,.55)"]:["#e5484d","#ff9a9a","rgba(255,138,138,.55)"];
+    return '<button class="semc'+(s.on?' on':'')+'" data-sem="'+s.id+'" style="--c0:'+k[2]+'"><i class="blob"></i><span class="st">'+(i===0?'Current':'Past')+'</span><span class="rg">'+ring(pc,54,5,[k[0],k[1]])+'<b class="sp">'+(t?r1(pc)+'%':'–')+'</b></span><span class="sn">'+esc(s.name)+'</span><span class="sm">'+s.courses.length+' course'+(s.courses.length===1?'':'s')+(s.on?' · viewing':'')+'</span></button>'}).join('')+'<button class="semc add" data-act="newsem"><span class="sp">+</span><span class="sm">New semester</span></button></div>'+pastB}
+function semFocus(){var e=document.querySelector(".semc.on"),w=e&&e.parentNode;if(w)w.scrollLeft=e.offsetLeft-(w.clientWidth-e.offsetWidth)/2}
 function semSwitch(id){
   if(id===state.sem.id)return;
   var t=(state.archive||[]).find(function(x){return x.id===id});if(!t)return;
