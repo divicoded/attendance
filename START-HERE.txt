@@ -19,3 +19,10 @@ Keep that URL private.
 
 Giving it to a friend: just send her your Netlify link. She installs it the same way (step 3).
 Her data stays on her own phone, separate from yours.
+
+UPDATING THE GOOGLE SHEET SCRIPT (do this whenever google-sheet-script.gs changes):
+1. Open your Google Sheet. Extensions > Apps Script.
+2. Delete the old code, paste everything from the new google-sheet-script.gs, save.
+3. Deploy > Manage deployments > pencil icon > Version: New version > Deploy.
+   Keep the same URL. Do NOT make a new deployment, that creates a new URL.
+If the app shows "Sheet script outdated" or "Sheet refused" at the top of Settings or Home, this step was missed.
