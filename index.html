@@ -182,6 +182,14 @@ textarea{width:100%;background:var(--gs);color:var(--tx);border:1px solid var(--
 svg.st{fill:none!important;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ibl{color:#fff}
 .igl{font:600 10px/1 "Manrope",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin:10px 6px 2px}
+.sems{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;margin:0 -2px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.semc{flex:0 0 auto;min-width:140px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:14px 16px;border-radius:26px;background:var(--gl);border:1px solid var(--glb);color:var(--tx);text-align:left;scroll-snap-align:start}
+.semc:active{transform:scale(.96)}
+.semc.on{border-color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.semc .sn{font-weight:700;font-size:14px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.semc .sp{font-size:28px;font-weight:800;line-height:1.1;letter-spacing:-.03em}
+.semc .sm{font-size:12px;color:var(--mu)}
+.semc.add{border-style:dashed;justify-content:center;align-items:center;min-width:110px;background:transparent}
 </style>
 </head>
 <body>
@@ -280,7 +288,7 @@ function setTheme(v){state.theme=v;save();applyTheme(v);render()}
 try{var raw=localStorage.getItem(K);if(raw)state=JSON.parse(raw)}catch(e){}
 applyTheme(state.theme);
 function save(){
-  state.updated=new Date().toISOString();
+  semEnsure();state.updated=new Date().toISOString();
   try{localStorage.setItem(K,JSON.stringify(state))}catch(e){}
   try{if(window.onSaved)window.onSaved()}catch(e){}
   if(doc){clearTimeout(timer);timer=setTimeout(function(){doc.set(JSON.parse(JSON.stringify(state))).then(function(){setCloud(true)},function(){setCloud(false)})},400)}
@@ -335,7 +343,7 @@ function cardHTML(c,i){var s=stats(c),u=upcoming(c)[0],n=u?dayDiff(u.date):99;
   return '<div class="card" role="button" tabindex="0" data-id="'+c.id+'" style="'+cv(c)+';--i:'+((i||0)+3)+'"><i class="blob"></i><div class="ct"><span class="ibl">'+svg(c.icon)+'</span><span class="qk"><button class="q" data-q="present" data-id="'+c.id+'" aria-label="Present">'+svg("check")+'</button><button class="q" data-q="skipped" data-id="'+c.id+'" aria-label="Skipped">'+svg("close")+'</button></span></div><div class="cn">'+esc(c.name)+'</div><div class="cc">'+esc(c.code)+'</div>'+(u&&n<=21?'<div class="xp">'+esc(u.title)+' · '+inDays(n)+'</div>':'')+'<div class="cf"><span class="pc" data-v="'+(s.pct===null?"":r1(s.pct))+'">'+fmtP(s.pct)+'</span><span class="hint">'+esc(s.sh)+'</span></div><div class="bar"><i style="width:'+(s.pct||0)+'%"></i><u style="left:'+(c.target||75)+'%"></u></div></div>'}
 function needBackup(){if(typeof sheetUrl==="function"&&sheetUrl())return false;var n=0;state.courses.forEach(function(c){n+=c.records.length});if(n<15)return false;var lb=0;try{lb=+localStorage.getItem("att-lb")||0}catch(e){}return Date.now()-lb>6048e5}
 function coursesTab(){
-  var T=totals(),pc=T.h?T.p/T.h*100:0,h='<div class="hero"><div class="lab">Overall attendance</div><div class="hrow"><div><div class="big disp" data-cu="'+(T.h?r1(pc):"")+'">'+(T.h?r1(pc)+"%":"0%")+'</div><div class="hsub">'+heroMsg(T)+'</div></div><div class="hr">'+ring(pc,84,6,"#7be0b0")+'</div></div><div class="minis"><div><b>'+T.p+'</b>Present</div><div><b>'+T.s+'</b>Skipped</div><div><b>'+T.x+'</b>Cancelled</div></div></div>';
+  var T=totals(),pc=T.h?T.p/T.h*100:0,h=semStrip()+'<div class="hero"><div class="lab">Overall attendance · '+esc(state.sem.name)+'</div><div class="hrow"><div><div class="big disp" data-cu="'+(T.h?r1(pc):"")+'">'+(T.h?r1(pc)+"%":"0%")+'</div><div class="hsub">'+heroMsg(T)+'</div></div><div class="hr">'+ring(pc,84,6,"#7be0b0")+'</div></div><div class="minis"><div><b>'+T.p+'</b>Present</div><div><b>'+T.s+'</b>Skipped</div><div><b>'+T.x+'</b>Cancelled</div></div></div>';
   h+=nextExamCard();
   if(needBackup())h+='<div class="banner"><span>Time for a backup. It takes one tap.</span><button data-act="backup">Back up</button></div>';
   if(!state.courses.length)h+='<div class="empty"><h2 class="disp">Add your courses</h2><p>Type one course per line, like <b>ECS104 Engineering Mathematics II</b>. The number is optional.</p><textarea id="bulk" placeholder="ECS104 Engineering Mathematics II&#10;PHY106 Quantum Physics&#10;ECS108 Data Structures and Algorithms"></textarea><button class="btn" data-act="bulk">Add courses</button><button class="btn t" data-act="addc">Add one by one</button>'+installHint()+'</div>';
@@ -367,7 +375,7 @@ function insightsTab(){
 function nav(){var T=[["courses","Home","home"],["exams","Exams","cal"],0,["insights","Insights","chart"],["settings","Settings","gear"]],lbl=tab==="courses"?"Add course":tab==="exams"?"Add exam":"Add";return '<nav class="nav">'+T.map(function(t){if(!t)return '<button class="fab" data-act="add" aria-label="'+lbl+'">'+svg("plus")+'</button>';return '<button class="t'+(tab===t[0]?" on":"")+'" data-tab="'+t[0]+'">'+svg(t[2])+'<span>'+t[1]+'</span></button>'}).join("")+'</nav>'}
 function home(){var a=document.getElementById("app");a.innerHTML=header()+(tab==="courses"?coursesTab():tab==="exams"?examsTab():tab==="insights"?insightsTab():settingsTab())+nav();if(tab==="settings")bindData(a)}
 var homeDirty=false;
-function render(anim){hSoon();applyTheme(state.theme);var a=document.getElementById("app");if(openId&&!anim){homeDirty=true;fillDetail();return}a.classList.remove("anim");window.__anim=!!anim;home();window.__anim=false;if(openId)fillDetail();if(anim){a.classList.add("anim");clearTimeout(window.__at);window.__at=setTimeout(function(){a.classList.remove("anim")},1400);runRings();countUps()}}
+function render(anim){semEnsure();hSoon();applyTheme(state.theme);var a=document.getElementById("app");if(openId&&!anim){homeDirty=true;fillDetail();return}a.classList.remove("anim");window.__anim=!!anim;home();window.__anim=false;if(openId)fillDetail();if(anim){a.classList.add("anim");clearTimeout(window.__at);window.__at=setTimeout(function(){a.classList.remove("anim")},1400);runRings();countUps()}}
 /* ---------- detail ---------- */
 function scoreCard(c){var q=score(c),segs=(c.exams||[]).filter(function(e){return parseFloat(e.weight)>0}).map(function(e){return '<i class="'+(isScored(e)?"gd":"pd")+'" style="width:'+Math.min(parseFloat(e.weight),100)+'%"></i>'}).join("");
   return '<div class="cardx sc" style="'+cv(c)+'"><h4>Course score</h4><div class="sbig"><b class="disp">'+r1(q.e)+'</b><span>/ 100</span></div><div class="swb">'+(segs||'<i class="pd" style="width:100%"></i>')+'</div><div class="sm2">'+esc(q.msg)+'</div><small>Graded weight '+r1(q.gw)+'% · your goal '+(c.goal||80)+'</small></div>'}
@@ -497,33 +505,51 @@ function pastSheet(){
     c.records.sort(function(a,z){return (a.date+a.time).localeCompare(z.date+z.time)});
     save();s.remove();render();toast("Logged "+b.dataset.ps)}});
 }
-function toCSV(){var rows=["type,course,course_number,title_or_status,date,day,time,venue,weight,score,out_of"];state.courses.forEach(function(c){c.records.forEach(function(r){rows.push(["class",c.name,c.code,r.status,r.date,r.day,r.time,"","","",""])});(c.exams||[]).forEach(function(q){rows.push(["exam",c.name,c.code,q.title,q.date,"",q.time||"",q.room||"",q.weight||"",q.score||"",q.max||""])})});return rows.map(function(r){return typeof r==="string"?r:r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(",")}).join("\n")}
+function toCSV(){var rows=["semester,type,course,course_number,title_or_status,date,day,time,venue,weight,score,out_of"];semAll().forEach(function(S){S.courses.forEach(function(c){c.records.forEach(function(r){rows.push([S.name,"class",c.name,c.code,r.status,r.date,r.day,r.time,"","","",""])});(c.exams||[]).forEach(function(q){rows.push([S.name,"exam",c.name,c.code,q.title,q.date,"",q.time||"",q.room||"",q.weight||"",q.score||"",q.max||""])})})});return rows.map(function(r){return typeof r==="string"?r:r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(",")}).join("\n")}
 async function dl(name,data){try{var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"text/plain"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500)}catch(e){try{await navigator.clipboard.writeText(data);toast("Download unavailable. Copied instead.")}catch(x){toast("Select the text and copy it")}}}
 function exportJSON(){try{localStorage.setItem("att-lb",String(Date.now()))}catch(e){}dl("attendance-backup.json",JSON.stringify(state,null,2))}
 function settingsTab(){
   var hint=installHint();
   return '<div class="sec"><h3 class="disp">Settings</h3></div><div class="cardx"><h4>Appearance</h4><div class="seg" style="margin:6px 0 0">'+[["system","System"],["light","Light"],["dark","Dark"]].map(function(t){return '<button data-th="'+t[0]+'" class="'+((state.theme||"system")===t[0]?"on":"")+'">'+t[1]+'</button>'}).join("")+'</div></div>'+semCard()+'<div class="cardx"><h4>Backup</h4><p class="note">Your data is saved on this phone. Keep a backup copy so it can never be lost.</p><button class="btn" id="eJ">Export backup</button><button class="btn t" id="iJ">Restore backup</button><input type="file" id="fi" accept=".json,application/json" style="display:none"></div><div class="cardx"><h4>Spreadsheet</h4><p class="note">Download every class and exam as a CSV file.</p><button class="btn t" id="eC">Export CSV</button></div>'+(hint?'<div class="cardx"><h4>Install</h4>'+hint+'</div>':'')+'<div class="cardx"><h4>Advanced</h4><details><summary>Google Sheet backup (optional)</summary><p style="font-size:13px;color:var(--mu)">A permanent copy in your own Google Sheet. Paste the web app URL from the setup guide.</p><input id="su" placeholder="https://script.google.com/macros/s/.../exec" value="'+esc(sheetUrl())+'"><button class="btn" id="sv">Save and sync</button></details><details><summary>View raw data</summary><pre>'+esc(JSON.stringify(state,null,2))+'</pre></details></div>'}
 /* ---------- semesters ---------- */
-function semCard(){
-  var ar=state.archive||[],h='<div class="cardx"><h4>Semester</h4><p class="note">New semester? Archive your current courses with all their attendance and exams, then add the new ones.</p><button class="btn" id="ns">Start new semester</button>';
-  if(ar.length)h+='<details style="margin-top:12px"><summary>Past semesters ('+ar.length+')</summary>'+ar.slice().reverse().map(function(a){
-    var p=0,t=0;a.courses.forEach(function(c){var q=stats(c);p+=q.p;t+=q.h});
-    return '<div style="padding:10px 0;border-top:1px solid var(--glb)"><b>'+esc(a.name)+'</b><div style="font-size:13px;color:var(--mu)">'+a.courses.length+' course'+(a.courses.length===1?'':'s')+' · '+(t?r1(p/t*100)+'% attendance':'nothing logged')+'</div><button class="btn t arb" data-ar="restore" data-aid="'+a.id+'">Restore</button><button class="btn t arb" data-ar="del" data-aid="'+a.id+'">Delete</button></div>'}).join('')+'</details>';
-  return h+'</div>'}
+/* state.courses = courses of the semester being viewed (state.sem). Every other semester lives in state.archive with its own courses. */
+function semEnsure(){
+  if(!state.sem||!state.sem.id)state.sem=(state.archive&&state.archive.length)?{id:"scur",name:"Semester "+(state.archive.length+1),created:new Date().toISOString()}:{id:"scur",name:"Semester 1",created:"2000-01-01T00:00:00.000Z"};
+  if(!Array.isArray(state.archive))state.archive=[];
+}
+function semAll(){
+  var l=(state.archive||[]).map(function(a){return {id:a.id,name:a.name,created:a.created||a.ended||"",courses:a.courses||[],on:false}});
+  l.push({id:state.sem.id,name:state.sem.name,created:state.sem.created||"",courses:state.courses,on:true});
+  l.sort(function(x,y){return x.created<y.created?1:x.created>y.created?-1:0});return l}
+function semStrip(){
+  return '<div class="sec"><h3 class="disp">Semesters</h3></div><div class="sems">'+semAll().map(function(s){
+    var p=0,t=0;s.courses.forEach(function(c){var q=stats(c);p+=q.p;t+=q.h});
+    return '<button class="semc'+(s.on?' on':'')+'" data-sem="'+s.id+'"><span class="sn">'+esc(s.name)+'</span><span class="sp">'+(t?r1(p/t*100)+'%':'–')+'</span><span class="sm">'+s.courses.length+' course'+(s.courses.length===1?'':'s')+(s.on?' · viewing':'')+'</span></button>'}).join('')+'<button class="semc add" data-act="newsem"><span class="sp">+</span><span class="sm">New semester</span></button></div>'}
+function semSwitch(id){
+  if(id===state.sem.id)return;
+  var t=(state.archive||[]).find(function(x){return x.id===id});if(!t)return;
+  var cur={id:state.sem.id,name:state.sem.name,created:state.sem.created,courses:state.courses};
+  state.archive=state.archive.filter(function(x){return x!==t}).concat([cur]);
+  state.sem={id:t.id,name:t.name,created:t.created||t.ended||new Date().toISOString()};state.courses=t.courses||[];
+  save();render(true);window.scrollTo(0,0)}
 function semSheet(){
-  if(!state.courses.length){toast("No courses to archive");return}
-  var s=sheet('<h2>Start new semester</h2><p class="note">All '+state.courses.length+' current course'+(state.courses.length===1?'':'s')+' move to the archive with their records and exams. You start with an empty course list. You can restore them later.</p><label>Name this semester</label><input id="sn" maxlength="40" value="Semester ending '+esc(new Date().toLocaleDateString("en-US",{month:"short",year:"numeric"}))+'"><button class="btn" id="sy">Archive and start fresh</button><button class="btn t" id="sc">Cancel</button>');
+  var s=sheet('<h2>Start new semester</h2><p class="note">Your current semester stays on Home as a card with all its courses, attendance and exams. You start the new one with an empty course list.</p><label>Name</label><input id="sn" maxlength="40" value="Semester '+(semAll().length+1)+'"><button class="btn" id="sy">Start semester</button><button class="btn t" id="sc">Cancel</button>');
   s.querySelector("#sc").onclick=function(){s.remove()};
   s.querySelector("#sy").onclick=function(){
-    var a={id:"s"+Date.now(),name:s.querySelector("#sn").value.trim()||"Previous semester",ended:nowParts().date,courses:state.courses};
-    state.archive=(state.archive||[]).concat([a]);state.courses=[];tab="courses";save();s.remove();render(true);window.scrollTo(0,0);
-    toast("Semester archived",function(){state.courses=a.courses.concat(state.courses);state.archive=(state.archive||[]).filter(function(x){return x!==a});save();render()});
-  }}
+    var nm=s.querySelector("#sn").value.trim()||("Semester "+(semAll().length+1)),cur={id:state.sem.id,name:state.sem.name,created:state.sem.created,courses:state.courses};
+    state.archive=(state.archive||[]).concat([cur]);
+    state.sem={id:"s"+Date.now(),name:nm,created:new Date().toISOString()};state.courses=[];tab="courses";
+    save();s.remove();render(true);window.scrollTo(0,0);toast(nm+" started")}}
+function semCard(){
+  return '<div class="cardx"><h4>Semesters</h4><p class="note">Each semester keeps its own courses, attendance and exams. They show as cards on Home.</p><button class="btn" id="ns">Start new semester</button>'+semAll().map(function(s){
+    return '<div style="padding:10px 0;border-top:1px solid var(--glb)"><b>'+esc(s.name)+'</b>'+(s.on?' <span style="font-size:12px;color:var(--mu)">· viewing</span>':'')+'<div style="font-size:13px;color:var(--mu)">'+s.courses.length+' course'+(s.courses.length===1?'':'s')+'</div><button class="btn t arb" data-ar="ren" data-aid="'+s.id+'">Rename</button>'+(s.on?'':'<button class="btn t arb" data-ar="del" data-aid="'+s.id+'">Delete</button>')+'</div>'}).join('')+'</div>'}
 function semAct(k,id){
-  var a=(state.archive||[]).find(function(x){return x.id===id});if(!a)return;
-  var drop=function(){state.archive=state.archive.filter(function(x){return x!==a})};
-  if(k==="restore")ask("Move these courses back to your current list?",function(){state.courses=state.courses.concat(a.courses);drop();save();render();toast("Restored")});
-  else ask("Permanently delete this archived semester and its records?",function(){drop();save();render()})}
+  var a=state.sem.id===id?state.sem:(state.archive||[]).find(function(x){return x.id===id});if(!a)return;
+  if(k==="ren"){
+    var s=sheet('<h2>Rename semester</h2><label>Name</label><input id="sn" maxlength="40" value="'+esc(a.name)+'"><button class="btn" id="sy">Save</button><button class="btn t" id="sc">Cancel</button>');
+    s.querySelector("#sc").onclick=function(){s.remove()};
+    s.querySelector("#sy").onclick=function(){var v=s.querySelector("#sn").value.trim();if(!v)return;a.name=v;save();s.remove();render()}
+  }else ask("Delete "+a.name+" with all its courses, attendance and exams?",function(){state.archive=state.archive.filter(function(x){return x!==a});save();render()})}
 function bindData(s){
   s.querySelector("#ns").onclick=semSheet;
   s.querySelectorAll(".arb").forEach(function(b){b.onclick=function(){semAct(b.dataset.ar,b.dataset.aid)}});
@@ -538,6 +564,7 @@ document.addEventListener("click",function(e){
   if(b){
     if(b.dataset.q){mark(b.dataset.q,b.dataset.id);return}
     if(b.dataset.tab){tab=b.dataset.tab;if(openId)closeDetail();render(true);window.scrollTo(0,0);return}
+    if(b.dataset.sem){semSwitch(b.dataset.sem);return}
     if(b.dataset.th){setTheme(b.dataset.th);return}
     if(b.dataset.dt){dtab=b.dataset.dt;fillDetail(true);return}
     if(b.dataset.s&&openId){mark(b.dataset.s);return}
@@ -547,7 +574,7 @@ document.addEventListener("click",function(e){
     if(a==="data"){tab="settings";render(true)}else if(a==="back")closeDetail();else if(a==="edit")courseSheet(course(openId));
     else if(a==="addc")courseSheet();else if(a==="add"){if(tab==="courses")courseSheet();else if(tab==="exams")examSheet(null);else addSheet()}else if(a==="bulk"){var v=document.getElementById("bulk").value;bulkAdd(v)}
     else if(a==="addex")examSheet(null);else if(a==="addex1")examSheet(course(openId));
-    else if(a==="past")pastSheet();else if(a==="backup")exportJSON();
+    else if(a==="past")pastSheet();else if(a==="backup")exportJSON();else if(a==="newsem")semSheet();
     return;
   }
   var card=t.closest(".card");if(card&&!openId)openDetail(card.dataset.id,card);
@@ -559,7 +586,7 @@ try{if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navig
 
 var sheetReady=false,sheetT=null;
 function sheetUrl(){try{return localStorage.getItem("att-sheet")||""}catch(e){return ""}}
-function sheetStatus(t,ok){window.chipLabel=t;cloud=ok;var c=document.getElementById("chip");if(c){c.className="chip"+(ok?" on":"");c.textContent=ok?t:(t==="Sheet offline"||t==="Sheet refused"?t:"Saved on device")}}
+function sheetStatus(t,ok){window.chipLabel=t;cloud=ok;var c=document.getElementById("chip");if(c){c.className="chip"+(ok?" on":"");c.textContent=ok?t:(t==="Sheet offline"||t==="Sheet refused"||t==="Sheet script outdated"?t:"Saved on device")}}
 async function sheetInit(announce){
   var u=sheetUrl();if(!u)return;sheetReady=false;
   try{var r=await fetch(u,{cache:"no-store"}),d=await r.json();
@@ -569,7 +596,7 @@ async function sheetInit(announce){
 }
 function sheetPush(now){var u=sheetUrl();if(!u)return;if(!sheetReady){if(!window.__si){window.__si=1;sheetInit(false).then(function(){window.__si=0},function(){window.__si=0})}return}clearTimeout(sheetT);sheetT=setTimeout(async function(){
   var body=JSON.stringify(state);
-  try{var r=await fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:body}),j=await r.json();sheetStatus(j&&j.ok===false?"Sheet refused":"Sheet synced",!(j&&j.ok===false))}
+  try{var r=await fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:body}),j=await r.json();var bad=j&&j.ok===false,old=!bad&&!(j&&j.v);sheetStatus(bad?"Sheet refused":old?"Sheet script outdated":"Sheet synced",!bad&&!old);if((bad||old)&&!window.__sx){window.__sx=1;toast(bad?"Sheet refused this change. Update the script in Apps Script.":"Your Google Sheet script is outdated. Update it so deletes sync.")}}
   catch(e){try{await fetch(u,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:body});sheetStatus("Sheet synced",true)}catch(x){sheetStatus("Sheet offline",false)}}
 },now?0:1500)}
 window.onSaved=function(){sheetPush()};
