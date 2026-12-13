@@ -502,8 +502,31 @@ async function dl(name,data){try{var a=document.createElement("a");a.href=URL.cr
 function exportJSON(){try{localStorage.setItem("att-lb",String(Date.now()))}catch(e){}dl("attendance-backup.json",JSON.stringify(state,null,2))}
 function settingsTab(){
   var hint=installHint();
-  return '<div class="sec"><h3 class="disp">Settings</h3></div><div class="cardx"><h4>Appearance</h4><div class="seg" style="margin:6px 0 0">'+[["system","System"],["light","Light"],["dark","Dark"]].map(function(t){return '<button data-th="'+t[0]+'" class="'+((state.theme||"system")===t[0]?"on":"")+'">'+t[1]+'</button>'}).join("")+'</div></div><div class="cardx"><h4>Backup</h4><p class="note">Your data is saved on this phone. Keep a backup copy so it can never be lost.</p><button class="btn" id="eJ">Export backup</button><button class="btn t" id="iJ">Restore backup</button><input type="file" id="fi" accept=".json,application/json" style="display:none"></div><div class="cardx"><h4>Spreadsheet</h4><p class="note">Download every class and exam as a CSV file.</p><button class="btn t" id="eC">Export CSV</button></div>'+(hint?'<div class="cardx"><h4>Install</h4>'+hint+'</div>':'')+'<div class="cardx"><h4>Advanced</h4><details><summary>Google Sheet backup (optional)</summary><p style="font-size:13px;color:var(--mu)">A permanent copy in your own Google Sheet. Paste the web app URL from the setup guide.</p><input id="su" placeholder="https://script.google.com/macros/s/.../exec" value="'+esc(sheetUrl())+'"><button class="btn" id="sv">Save and sync</button></details><details><summary>View raw data</summary><pre>'+esc(JSON.stringify(state,null,2))+'</pre></details></div>'}
+  return '<div class="sec"><h3 class="disp">Settings</h3></div><div class="cardx"><h4>Appearance</h4><div class="seg" style="margin:6px 0 0">'+[["system","System"],["light","Light"],["dark","Dark"]].map(function(t){return '<button data-th="'+t[0]+'" class="'+((state.theme||"system")===t[0]?"on":"")+'">'+t[1]+'</button>'}).join("")+'</div></div>'+semCard()+'<div class="cardx"><h4>Backup</h4><p class="note">Your data is saved on this phone. Keep a backup copy so it can never be lost.</p><button class="btn" id="eJ">Export backup</button><button class="btn t" id="iJ">Restore backup</button><input type="file" id="fi" accept=".json,application/json" style="display:none"></div><div class="cardx"><h4>Spreadsheet</h4><p class="note">Download every class and exam as a CSV file.</p><button class="btn t" id="eC">Export CSV</button></div>'+(hint?'<div class="cardx"><h4>Install</h4>'+hint+'</div>':'')+'<div class="cardx"><h4>Advanced</h4><details><summary>Google Sheet backup (optional)</summary><p style="font-size:13px;color:var(--mu)">A permanent copy in your own Google Sheet. Paste the web app URL from the setup guide.</p><input id="su" placeholder="https://script.google.com/macros/s/.../exec" value="'+esc(sheetUrl())+'"><button class="btn" id="sv">Save and sync</button></details><details><summary>View raw data</summary><pre>'+esc(JSON.stringify(state,null,2))+'</pre></details></div>'}
+/* ---------- semesters ---------- */
+function semCard(){
+  var ar=state.archive||[],h='<div class="cardx"><h4>Semester</h4><p class="note">New semester? Archive your current courses with all their attendance and exams, then add the new ones.</p><button class="btn" id="ns">Start new semester</button>';
+  if(ar.length)h+='<details style="margin-top:12px"><summary>Past semesters ('+ar.length+')</summary>'+ar.slice().reverse().map(function(a){
+    var p=0,t=0;a.courses.forEach(function(c){var q=stats(c);p+=q.p;t+=q.h});
+    return '<div style="padding:10px 0;border-top:1px solid var(--glb)"><b>'+esc(a.name)+'</b><div style="font-size:13px;color:var(--mu)">'+a.courses.length+' course'+(a.courses.length===1?'':'s')+' · '+(t?r1(p/t*100)+'% attendance':'nothing logged')+'</div><button class="btn t arb" data-ar="restore" data-aid="'+a.id+'">Restore</button><button class="btn t arb" data-ar="del" data-aid="'+a.id+'">Delete</button></div>'}).join('')+'</details>';
+  return h+'</div>'}
+function semSheet(){
+  if(!state.courses.length){toast("No courses to archive");return}
+  var s=sheet('<h2>Start new semester</h2><p class="note">All '+state.courses.length+' current course'+(state.courses.length===1?'':'s')+' move to the archive with their records and exams. You start with an empty course list. You can restore them later.</p><label>Name this semester</label><input id="sn" maxlength="40" value="Semester ending '+esc(new Date().toLocaleDateString("en-US",{month:"short",year:"numeric"}))+'"><button class="btn" id="sy">Archive and start fresh</button><button class="btn t" id="sc">Cancel</button>');
+  s.querySelector("#sc").onclick=function(){s.remove()};
+  s.querySelector("#sy").onclick=function(){
+    var a={id:"s"+Date.now(),name:s.querySelector("#sn").value.trim()||"Previous semester",ended:nowParts().date,courses:state.courses};
+    state.archive=(state.archive||[]).concat([a]);state.courses=[];tab="courses";save();s.remove();render(true);window.scrollTo(0,0);
+    toast("Semester archived",function(){state.courses=a.courses.concat(state.courses);state.archive=(state.archive||[]).filter(function(x){return x!==a});save();render()});
+  }}
+function semAct(k,id){
+  var a=(state.archive||[]).find(function(x){return x.id===id});if(!a)return;
+  var drop=function(){state.archive=state.archive.filter(function(x){return x!==a})};
+  if(k==="restore")ask("Move these courses back to your current list?",function(){state.courses=state.courses.concat(a.courses);drop();save();render();toast("Restored")});
+  else ask("Permanently delete this archived semester and its records?",function(){drop();save();render()})}
 function bindData(s){
+  s.querySelector("#ns").onclick=semSheet;
+  s.querySelectorAll(".arb").forEach(function(b){b.onclick=function(){semAct(b.dataset.ar,b.dataset.aid)}});
   s.querySelector("#eJ").onclick=exportJSON;
   s.querySelector("#sv").onclick=function(){try{localStorage.setItem("att-sheet",s.querySelector("#su").value.trim())}catch(e){}render();sheetInit(true)};
   s.querySelector("#eC").onclick=function(){dl("attendance-records.csv",toCSV())};
@@ -536,20 +559,22 @@ try{if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navig
 
 var sheetReady=false,sheetT=null;
 function sheetUrl(){try{return localStorage.getItem("att-sheet")||""}catch(e){return ""}}
-function sheetStatus(t,ok){window.chipLabel=t;cloud=ok;var c=document.getElementById("chip");if(c){c.className="chip"+(ok?" on":"");c.textContent=ok?t:(t==="Sheet offline"?t:"Saved on device")}}
+function sheetStatus(t,ok){window.chipLabel=t;cloud=ok;var c=document.getElementById("chip");if(c){c.className="chip"+(ok?" on":"");c.textContent=ok?t:(t==="Sheet offline"||t==="Sheet refused"?t:"Saved on device")}}
 async function sheetInit(announce){
   var u=sheetUrl();if(!u)return;sheetReady=false;
   try{var r=await fetch(u,{cache:"no-store"}),d=await r.json();
-    if(d&&Array.isArray(d.courses)&&(!state.courses.length||(d.updated||"")>(state.updated||""))){state=d;state.courses.forEach(function(c){c.records=c.records||[];c.exams=c.exams||[]});try{localStorage.setItem(K,JSON.stringify(state))}catch(e){}render()}
+    if(d&&Array.isArray(d.courses)&&((!state.courses.length&&!(state.archive||[]).length)||(d.updated||"")>(state.updated||""))){state=d;state.courses.forEach(function(c){c.records=c.records||[];c.exams=c.exams||[]});try{localStorage.setItem(K,JSON.stringify(state))}catch(e){}render()}
     sheetReady=true;sheetStatus("Sheet synced",true);if(announce)toast("Connected to your sheet");sheetPush(true)
   }catch(e){sheetStatus("Sheet offline",false);if(announce)toast("Could not reach the sheet. Check the URL.")}
 }
-function sheetPush(now){var u=sheetUrl();if(!u||!sheetReady)return;clearTimeout(sheetT);sheetT=setTimeout(async function(){
+function sheetPush(now){var u=sheetUrl();if(!u)return;if(!sheetReady){if(!window.__si){window.__si=1;sheetInit(false).then(function(){window.__si=0},function(){window.__si=0})}return}clearTimeout(sheetT);sheetT=setTimeout(async function(){
   var body=JSON.stringify(state);
   try{var r=await fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:body}),j=await r.json();sheetStatus(j&&j.ok===false?"Sheet refused":"Sheet synced",!(j&&j.ok===false))}
   catch(e){try{await fetch(u,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:body});sheetStatus("Sheet synced",true)}catch(x){sheetStatus("Sheet offline",false)}}
 },now?0:1500)}
 window.onSaved=function(){sheetPush()};
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden"&&sheetT)sheetPush(true)});
+window.addEventListener("pagehide",function(){if(sheetT)sheetPush(true)});
 setTimeout(function(){sheetInit(false)},300);
 (async function(){
   try{
