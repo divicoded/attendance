@@ -1,0 +1,21 @@
+ATTENDANCE APP - SETUP (one time, on a laptop)
+
+1. Unzip this file. You get a folder with index.html and a few other files.
+2. Go to https://app.netlify.com/drop and drag the whole folder onto the page.
+   You get a link like https://something.netlify.app  - that is your app.
+3. On your phone, open that link in Chrome.
+   Android: tap the 3 dots, then "Install app".
+   iPhone: use Safari, tap Share, then "Add to Home Screen".
+4. Open the app, type your courses (one per line), tap "Add courses". Done.
+
+Updating later: drag the new unzipped folder onto the same Netlify site (Deploys tab).
+
+OPTIONAL - permanent copy in your own Google Sheet:
+1. Make a new Google Sheet. Open Extensions > Apps Script.
+2. Paste everything from google-sheet-script.gs, save.
+3. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Authorize, copy the URL.
+4. In the app: Settings > Advanced > Google Sheet backup. Paste the URL, tap Save and sync.
+Keep that URL private.
+
+Giving it to a friend: just send her your Netlify link. She installs it the same way (step 3).
+Her data stays on her own phone, separate from yours.
